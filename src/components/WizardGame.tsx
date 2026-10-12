@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { socketClient, Player, Projectile } from "../utils/socketClient";
+import { socketClient, Player, Projectile, LeaderboardEntry } from "../utils/socketClient";
 import { SpellToolbar, Spell } from "./SpellToolbar";
+import { Leaderboard } from "./Leaderboard";
 
 interface GameState {
   scene: THREE.Scene;
@@ -506,6 +507,7 @@ export function WizardGame({ username, onExitGame }: WizardGameProps) {
   const [playerStats, setPlayerStats] = useState({ health: 100, mana: 100, stamina: 100 });
   const [showDeathScreen, setShowDeathScreen] = useState(false);
   const [deathMessage, setDeathMessage] = useState("");
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const mountRef = useRef<HTMLDivElement>(null);
   const gameStateRef = useRef<GameState | null>(null);
   const animationIdRef = useRef<number | undefined>(undefined);
@@ -1078,6 +1080,12 @@ export function WizardGame({ username, onExitGame }: WizardGameProps) {
         onSpellCast={(spell) => castSpell(gameStateRef.current!, spell)}
         isConnected={isConnected}
       />
+
+      {/* Leaderboard */}
+      <Leaderboard
+        leaderboard={leaderboard}
+        currentPlayerId={gameStateRef.current?.playerId}
+      />
     </div>
   );
 
@@ -1266,6 +1274,12 @@ export function WizardGame({ username, onExitGame }: WizardGameProps) {
           console.log(`💨 You dashed! Stamina: ${data.stamina}`);
         }
         // Could add visual effects for other players dashing here
+      });
+
+      // Handle leaderboard updates
+      socketClient.setOnLeaderboardUpdate((leaderboardData) => {
+        setLeaderboard(leaderboardData);
+        console.log("📊 Leaderboard updated:", leaderboardData);
       });
 
       // Join the game

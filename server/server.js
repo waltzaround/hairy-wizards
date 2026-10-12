@@ -49,6 +49,7 @@ class Player {
     this.isAlive = true;
     this.lastUpdate = Date.now();
     this.color = this.generateRandomColor();
+    this.kills = 0; // Track player kills
     
     // Movement abilities
     this.isJumping = false;
@@ -210,6 +211,7 @@ class Player {
       color: this.color,
       isJumping: this.isJumping,
       isDashing: this.isDashing,
+      kills: this.kills,
     };
   }
 }
@@ -425,10 +427,20 @@ class Projectile {
             isAlive: player.isAlive,
           });
           if (!player.isAlive) {
+            // Increment killer's kill count
+            const killer = gameState.players.get(this.playerId);
+            if (killer) {
+              killer.kills++;
+              console.log(`💀 ${killer.username} killed ${player.username} with laser! Kills: ${killer.kills}`);
+            }
+
             io.emit("player-died", {
               playerId: player.id,
               killedBy: this.playerId,
             });
+
+            // Broadcast updated leaderboard
+            broadcastLeaderboard();
           }
         }
       }
@@ -603,10 +615,20 @@ class Projectile {
             });
 
             if (!player.isAlive) {
+              // Increment killer's kill count
+              const killer = gameState.players.get(this.playerId);
+              if (killer) {
+                killer.kills++;
+                console.log(`💀 ${killer.username} killed ${player.username}! Kills: ${killer.kills}`);
+              }
+
               io.emit("player-died", {
                 playerId: player.id,
                 killedBy: this.playerId,
               });
+
+              // Broadcast updated leaderboard
+              broadcastLeaderboard();
             }
           }
         }
@@ -806,6 +828,22 @@ class Projectile {
   }
 }
 
+// Function to broadcast leaderboard updates to all players
+function broadcastLeaderboard() {
+  const leaderboard = Array.from(gameState.players.values())
+    .map(player => ({
+      id: player.id,
+      username: player.username,
+      kills: player.kills,
+      isAlive: player.isAlive
+    }))
+    .sort((a, b) => b.kills - a.kills) // Sort by kills descending
+    .slice(0, 10); // Top 10 players
+
+  io.emit("leaderboard-update", leaderboard);
+  console.log("📊 Leaderboard updated:", leaderboard.map(p => `${p.username}: ${p.kills}`).join(", "));
+}
+
 // Socket.IO connection handling
 io.on("connection", (socket) => {
   console.log(`Player connected: ${socket.id}`);
@@ -852,6 +890,9 @@ io.on("connection", (socket) => {
 
     // Notify other players of new player
     socket.broadcast.emit("player-joined", player.toJSON());
+
+    // Send initial leaderboard to new player
+    broadcastLeaderboard();
 
     console.log(`${username} (${socket.id}) joined the game`);
   });
@@ -1013,10 +1054,20 @@ setInterval(() => {
         });
 
         if (!player.isAlive) {
+          // Increment killer's kill count
+          const killer = gameState.players.get(projectile.playerId);
+          if (killer) {
+            killer.kills++;
+            console.log(`💀 ${killer.username} killed ${player.username}! Kills: ${killer.kills}`);
+          }
+
           io.emit("player-died", {
             playerId: player.id,
             killedBy: projectile.playerId,
           });
+
+          // Broadcast updated leaderboard
+          broadcastLeaderboard();
         }
         break;
       }

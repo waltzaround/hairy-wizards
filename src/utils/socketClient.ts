@@ -12,6 +12,7 @@ export interface Player {
   color: number;
   isJumping?: boolean;
   isDashing?: boolean;
+  kills: number;
 }
 
 export interface Projectile {
@@ -30,6 +31,13 @@ export interface GameSettings {
   maxPlayers: number;
   projectileSpeed: number;
   projectileLifetime: number;
+}
+
+export interface LeaderboardEntry {
+  id: string;
+  username: string;
+  kills: number;
+  isAlive: boolean;
 }
 
 export class SocketClient {
@@ -76,6 +84,7 @@ export class SocketClient {
   private onPlayerDashed:
     | ((data: { playerId: string; stamina: number; dashStartTime: number; dashDirection: { x: number; z: number } }) => void)
     | null = null;
+  private onLeaderboardUpdate: ((leaderboard: LeaderboardEntry[]) => void) | null = null;
 
   connect(serverUrl?: string): Promise<void> {
     return new Promise((resolve, reject) => {
@@ -160,6 +169,10 @@ export class SocketClient {
 
       this.socket.on("player-dashed", (data) => {
         this.onPlayerDashed?.(data);
+      });
+
+      this.socket.on("leaderboard-update", (leaderboard) => {
+        this.onLeaderboardUpdate?.(leaderboard);
       });
     });
   }
@@ -311,6 +324,10 @@ export class SocketClient {
     callback: (data: { playerId: string; stamina: number; dashStartTime: number; dashDirection: { x: number; z: number } }) => void
   ) {
     this.onPlayerDashed = callback;
+  }
+
+  setOnLeaderboardUpdate(callback: (leaderboard: LeaderboardEntry[]) => void) {
+    this.onLeaderboardUpdate = callback;
   }
 
   // Getters
