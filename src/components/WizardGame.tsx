@@ -275,11 +275,6 @@ function updateProjectiles(
   }
 }
 
-// Add this type above updateProjectiles
-interface LaserProjectile extends Projectile {
-  sweepAngle: number;
-}
-
 // Create explosion effect for artillery shells
 function createExplosionEffect(
   gameState: GameState,
